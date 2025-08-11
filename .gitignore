@@ -1,0 +1,148 @@
+# OpenStack Ansible Lab - Git Ignore File
+
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+*.env
+
+# SSH keys and certificates
+*.pem
+*.key
+*.crt
+*.csr
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+
+# Ansible specific
+*.retry
+ansible.log
+.ansible/
+ansible.cfg.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+log/
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+.temp/
+
+# Multipass specific
+multipass-instance-*
+*.qcow2
+
+# OpenStack specific
+openrc
+*.openrc
+clouds.yaml
+secure.yaml
+
+# Database dumps
+*.sql
+*.dump
+*.backup
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# OS specific
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Network configuration backups
+netplan-backup/
+network-backup/
+
+# Test files
+test-*
+*.test
+
+# Documentation build artifacts
+docs/_build/
+docs/build/
+
+# Terraform (if used later)
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# Packer (if used later)
+packer_cache/
+*.box
+
+# Vagrant (if used later)
+.vagrant/
+*.box
+
+# Docker (if used later)
+.dockerignore
+docker-compose.override.yml
+
+# Kubernetes (if used later)
+*.kubeconfig
+kubeconfig
+
+# Monitoring and metrics
+prometheus_data/
+grafana_data/
+
+# Backup directories
+backup/
+backups/
+
+# Local configuration overrides
+local_config/
+local/

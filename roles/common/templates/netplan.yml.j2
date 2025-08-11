@@ -1,0 +1,18 @@
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    enp0s3:
+      dhcp4: true
+      dhcp6: false
+  bridges:
+    br-ex:
+      interfaces: []
+      addresses:
+        - {{ controller_ip }}/24
+      gateway4: {{ provider_gateway }}
+      nameservers:
+        addresses: [{{ provider_dns }}]
+      parameters:
+        stp: false
+        forward-delay: 0

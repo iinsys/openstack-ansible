@@ -1,0 +1,143 @@
+---
+# Common role - Base system setup for OpenStack nodes
+
+- name: Set hostname
+  hostname:
+    name: "{{ inventory_hostname }}"
+  when: inventory_hostname is defined
+
+- name: Update /etc/hosts
+  lineinfile:
+    path: /etc/hosts
+    line: "{{ item }}"
+    state: present
+  loop:
+    - "{{ controller_ip }} {{ controller_hostname }}"
+    - "{{ compute_ip }} {{ compute_hostname }}"
+
+- name: Install required packages
+  apt:
+    name:
+      - python3
+      - python3-pip
+      - python3-dev
+      - build-essential
+      - libssl-dev
+      - libffi-dev
+      - git
+      - curl
+      - wget
+      - vim
+      - htop
+      - net-tools
+      - bridge-utils
+      - openvswitch-switch
+      - openvswitch-common
+    state: present
+    update_cache: yes
+
+- name: Install Python packages
+  pip:
+    name:
+      - pymysql
+      - cryptography
+    state: present
+
+- name: Configure timezone
+  timezone:
+    name: UTC
+
+- name: Disable firewall (for lab environment)
+  ufw:
+    state: disabled
+
+- name: Configure sysctl parameters
+  sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: yes
+  loop:
+    - { name: 'net.ipv4.ip_forward', value: '1' }
+    - { name: 'net.ipv4.conf.all.rp_filter', value: '0' }
+    - { name: 'net.ipv4.conf.default.rp_filter', value: '0' }
+    - { name: 'net.bridge.bridge-nf-call-iptables', value: '1' }
+    - { name: 'net.bridge.bridge-nf-call-ip6tables', value: '1' }
+
+- name: Load required kernel modules
+  modprobe:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - bridge
+    - br_netfilter
+    - overlay
+
+- name: Make kernel modules persistent
+  lineinfile:
+    path: /etc/modules
+    line: "{{ item }}"
+    state: present
+  loop:
+    - bridge
+    - br_netfilter
+    - overlay
+
+- name: Create openstack user
+  user:
+    name: openstack
+    system: yes
+    shell: /bin/bash
+    home: /opt/openstack
+    create_home: yes
+
+- name: Create required directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: openstack
+    group: openstack
+    mode: '0755'
+  loop:
+    - /opt/openstack
+    - /var/log/openstack
+    - /etc/openstack
+    - /var/lib/openstack
+
+- name: Configure sudo for openstack user
+  lineinfile:
+    path: /etc/sudoers
+    line: "openstack ALL=(ALL) NOPASSWD:ALL"
+    state: present
+    validate: 'visudo -cf %s'
+
+- name: Set up SSH key authentication
+  authorized_key:
+    user: openstack
+    state: present
+    key: "{{ lookup('file', '~/.ssh/id_rsa.pub') }}"
+  when: lookup('file', '~/.ssh/id_rsa.pub') is not none
+
+- name: Configure network interfaces
+  template:
+    src: netplan.yml.j2
+    dest: /etc/netplan/01-netcfg.yaml
+    owner: root
+    group: root
+    mode: '0644'
+  when: ansible_os_family == "Debian"
+
+- name: Apply network configuration
+  command: netplan apply
+  when: ansible_os_family == "Debian"
+
+- name: Install OpenStack repository
+  apt_repository:
+    repo: "cloud-archive:{{ openstack_release }}"
+    state: present
+  when: ansible_os_family == "Debian"
+
+- name: Update package cache after adding repository
+  apt:
+    update_cache: yes
+  when: ansible_os_family == "Debian"

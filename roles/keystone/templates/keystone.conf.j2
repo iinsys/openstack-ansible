@@ -1,0 +1,11 @@
+[DEFAULT]
+log_dir = /var/log/keystone
+
+[database]
+connection = mysql+pymysql://keystone:{{ keystone_admin_password }}@{{ controller_ip }}/keystone
+
+[token]
+provider = fernet
+
+[fernet_tokens]
+key_repository = /etc/keystone/fernet-keys

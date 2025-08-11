@@ -1,0 +1,158 @@
+---
+# Main OpenStack Deployment Playbook
+# This playbook deploys a minimal OpenStack cloud using Multipass VMs
+
+- name: Deploy Minimal OpenStack Cloud
+  hosts: openstack
+  become: yes
+  gather_facts: yes
+  
+  pre_tasks:
+    - name: Update package cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      when: ansible_os_family == "Debian"
+
+  roles:
+    - common
+
+- name: Deploy Infrastructure Services
+  hosts: controller
+  become: yes
+  
+  roles:
+    - mysql
+    - rabbitmq
+    - memcached
+
+- name: Deploy Identity Service (Keystone)
+  hosts: controller
+  become: yes
+  
+  roles:
+    - keystone
+
+- name: Deploy Image Service (Glance)
+  hosts: controller
+  become: yes
+  
+  roles:
+    - glance
+
+- name: Deploy Compute Controller Services
+  hosts: controller
+  become: yes
+  
+  roles:
+    - nova-controller
+
+- name: Deploy Network Controller Services
+  hosts: controller
+  become: yes
+  
+  roles:
+    - neutron-controller
+
+- name: Deploy Compute Node Services
+  hosts: compute
+  become: yes
+  
+  roles:
+    - nova-compute
+    - neutron-agent
+
+- name: Deploy Horizon Dashboard
+  hosts: controller
+  become: yes
+  
+  roles:
+    - horizon
+
+- name: Initialize OpenStack Services
+  hosts: controller
+  become: yes
+  
+  tasks:
+    - name: Wait for all services to be ready
+      wait_for:
+        port: "{{ item }}"
+        host: "{{ controller_ip }}"
+        timeout: 300
+      loop:
+        - 5000   # Keystone
+        - 9292   # Glance
+        - 8774   # Nova
+        - 9696   # Neutron
+        - 80     # Horizon
+
+    - name: Create demo project and user
+      include_role:
+        name: keystone
+        tasks_from: create_demo_user
+
+    - name: Upload CirrOS test image
+      include_role:
+        name: glance
+        tasks_from: upload_test_image
+
+    - name: Create demo network
+      include_role:
+        name: neutron
+        tasks_from: create_demo_network
+
+- name: Verify Deployment
+  hosts: controller
+  become: yes
+  
+  tasks:
+    - name: Check OpenStack services
+      command: openstack service list
+      register: service_list
+      changed_when: false
+
+    - name: Display service list
+      debug:
+        var: service_list.stdout_lines
+
+    - name: Check OpenStack endpoints
+      command: openstack endpoint list
+      register: endpoint_list
+      changed_when: false
+
+    - name: Display endpoint list
+      debug:
+        var: endpoint_list.stdout_lines
+
+- name: Display Deployment Summary
+  hosts: localhost
+  gather_facts: no
+  
+  tasks:
+    - name: Show deployment information
+      debug:
+        msg: |
+          ========================================
+          OpenStack Deployment Complete!
+          ========================================
+          
+          Controller Node: {{ controller_ip }}
+          Compute Node: {{ compute_ip }}
+          
+          Horizon Dashboard: http://{{ controller_ip }}/horizon
+          Username: admin
+          Password: {{ keystone_admin_password }}
+          
+          Demo User:
+          Username: demo
+          Password: {{ keystone_demo_password }}
+          
+          OpenStack CLI Setup:
+          source /opt/stack/devstack/openrc admin admin
+          
+          Test Commands:
+          openstack image list
+          openstack network list
+          openstack server list
+          
+          ========================================

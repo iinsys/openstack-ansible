@@ -1,0 +1,18 @@
+# Ansible and OpenStack dependencies
+ansible>=2.9.0
+ansible-core>=2.12.0
+
+# OpenStack client libraries
+python-openstackclient>=5.0.0
+python-keystoneclient>=4.0.0
+python-glanceclient>=3.0.0
+python-novaclient>=17.0.0
+python-neutronclient>=7.0.0
+
+# Database and messaging
+pymysql>=1.0.0
+cryptography>=3.0.0
+
+# Additional utilities
+requests>=2.25.0
+urllib3>=1.26.0
